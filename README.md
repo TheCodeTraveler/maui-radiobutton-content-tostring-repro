@@ -65,5 +65,5 @@ Show the `ToString()` text of anything else:
 Tested by building .NET MAUI with [`proposed-fix.patch`](proposed-fix.patch), which also adds unit tests:
 
 - With the change, every wrong result above becomes the expected one.
-- The new unit tests fail without the change. With it, all of `Controls.Core.UnitTests` passes: 6,840 tests on 11.0.20 and 10,008 on `main` (c508a27).
+- The new unit tests for a number and an enum fail without the change. With it, all of `Controls.Core.UnitTests` passes: 6,840 tests on 11.0.20 and 10,008 on `main` (c508a27).
 - It was not run on a device.
