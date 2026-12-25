@@ -1,6 +1,6 @@
 # maui-radiobutton-content-tostring-repro
 
-In .NET MAUI on iOS and Mac Catalyst, a `RadioButton` shows no text when `Content` is a number or an enum. The API docs promise the `ToString()` text.
+In .NET MAUI on iOS and Mac Catalyst, a `RadioButton` shows no text when its `Content` is a number or an enum. The API docs say that it shows the `ToString()` text.
 
 Issue: not filed yet
 
@@ -10,9 +10,9 @@ Issue: not filed yet
 dotnet run -c Release
 ```
 
-It needs the .NET SDK 11.0.100 or a later 11.0 SDK (`global.json`), but no workload, device or emulator. It is a console app.
+It is a console app. It needs the .NET SDK 11.0.100 or a later 11.0 SDK (`global.json`), but no workload, device or emulator.
 
-Run one scenario with `dotnet run -c Release -- bug`. The scenarios are `bug`, `control` and `workaround`. `bug` exits with 0 only when every result is wrong. The other scenarios exit with 0 only when every result is right. With no argument, all of them run.
+Run one scenario with `dotnet run -c Release -- bug`. The scenarios are `bug`, `control` and `workaround`. `bug` exits with 0 only when every result is exactly the wrong one in the table. The other scenarios exit with 0 only when every result is right. With no argument, all of them run.
 
 ## Expected and actual
 
@@ -27,9 +27,10 @@ Run one scenario with `dotnet run -c Release -- bug`. The scenarios are `bug`, `
 | `control` | Content is the string "Monday" | text Monday | text Monday |
 | `workaround` | A list of enum values with Content="{Binding StringFormat='{0}'}" | text Saturday, Sunday | text Saturday, Sunday |
 
-- iOS and Mac Catalyst always show a `RadioButton` through `RadioButton.DefaultTemplate`. The console app sets that template, so it runs the same code without a device. We also saw the missing text on an iOS simulator with 11.0.20. Mac Catalyst was not run.
+- iOS and Mac Catalyst show a `RadioButton` through `RadioButton.DefaultTemplate` when the app sets no other template ([`RadioButton.iOS.cs` L11-L12](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/RadioButton/RadioButton.iOS.cs#L11-L12)). The console app sets that template itself, so it runs the same code without a device.
+- On an iOS 26.4 simulator with 11.0.20, `Content` 5 and an enum value showed the circle without text. Android showed the text. Mac Catalyst and Windows were not run.
 - `control` is the same button with a string.
-- `workaround`: `Content="{Binding StringFormat='{0}'}"`, or expose a string in the view model.
+- `workaround`: `Content="{Binding StringFormat='{0}'}"`, or a string in the view model.
 
 ## Versions
 
@@ -42,13 +43,27 @@ Run one scenario with `dotnet run -c Release -- bug`. The scenarios are `bug`, `
 
 At tag 11.0.20:
 
-The converter returns anything that isn't a `View` or a `string` unchanged ([`ContentConverter.cs` L10-L25](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/ContentConverter.cs#L10-L25)), and `ContentPresenter.Content` accepts only a `View`. The docs comment says that [the `ToString()` representation is displayed](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/RadioButton/RadioButton.cs#L137-L143).
+The converter returns anything that isn't a `View` or a `string` unchanged ([`ContentConverter.cs` L10-L25](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/ContentConverter.cs#L10-L25)), and `ContentPresenter.Content` accepts only a `View` ([`ContentPresenter.cs` L18](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/ContentPresenter.cs#L18)), so nothing is shown. The docs comment says that "For non-View types, the `ToString()` representation is displayed" ([`RadioButton.cs` L142](https://github.com/dotnet/maui/blob/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806/src/Controls/src/Core/RadioButton/RadioButton.cs#L142)).
 
 ## Suggested fix
 
-Not built into .NET MAUI and not tested.
+Show the `ToString()` text of anything else:
 
 ```diff
--return value;
-+return value is null ? null : ConvertToLabel(value.ToString(), presenter);
++++ b/src/Controls/src/Core/ContentConverter.cs
+@@ -21,7 +21,7 @@
+ 				return ConvertToLabel(textContent, presenter);
+ 			}
+ 
+-			return value;
++			return value is null ? null : ConvertToLabel(value.ToString(), presenter);
+ 		}
+ 
+ 		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
 ```
+
+Tested by building .NET MAUI with [`proposed-fix.patch`](proposed-fix.patch), which also adds unit tests:
+
+- With the change, every wrong result above becomes the expected one.
+- The new unit tests fail without the change. With it, all of `Controls.Core.UnitTests` passes: 6,840 tests on 11.0.20 and 10,008 on `main` (c508a27).
+- It was not run on a device.

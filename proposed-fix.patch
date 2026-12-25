@@ -1,0 +1,49 @@
+diff --git a/src/Controls/src/Core/ContentConverter.cs b/src/Controls/src/Core/ContentConverter.cs
+index e94554dd..e66970b0 100644
+--- a/src/Controls/src/Core/ContentConverter.cs
++++ b/src/Controls/src/Core/ContentConverter.cs
+@@ -21,7 +21,7 @@ namespace Microsoft.Maui.Controls
+ 				return ConvertToLabel(textContent, presenter);
+ 			}
+ 
+-			return value;
++			return value is null ? null : ConvertToLabel(value.ToString(), presenter);
+ 		}
+ 
+ 		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+diff --git a/src/Controls/tests/Core.UnitTests/RadioButtonTests.cs b/src/Controls/tests/Core.UnitTests/RadioButtonTests.cs
+index a3ba8711..71b754bb 100644
+--- a/src/Controls/tests/Core.UnitTests/RadioButtonTests.cs
++++ b/src/Controls/tests/Core.UnitTests/RadioButtonTests.cs
+@@ -1,4 +1,5 @@
+ using System;
++using System.Linq;
+ using System.Threading.Tasks;
+ using Xunit;
+ 
+@@ -491,5 +492,25 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
+ 			Assert.True(radioButton2.IsChecked);
+ 			Assert.Equal("opt2", layout.GetValue(RadioButtonGroup.SelectedValueProperty));
+ 		}
++
++		[Theory]
++		[InlineData(5, "5")]
++		[InlineData(DayOfWeek.Monday, "Monday")]
++		[InlineData("text", "text")]
++		public void DefaultTemplateShowsToStringOfContent(object content, string expectedText)
++		{
++			var radioButton = new RadioButton { Content = content, ControlTemplate = RadioButton.DefaultTemplate };
++
++			Assert.Equal(expectedText, radioButton.GetVisualTreeDescendants().OfType<Label>().SingleOrDefault()?.Text);
++		}
++
++		[Fact]
++		public void DefaultTemplateShowsNoLabelForNullContent()
++		{
++			var radioButton = new RadioButton { Content = "text", ControlTemplate = RadioButton.DefaultTemplate };
++			radioButton.Content = null;
++
++			Assert.Empty(radioButton.GetVisualTreeDescendants().OfType<Label>());
++		}
+ 	}
+ }
