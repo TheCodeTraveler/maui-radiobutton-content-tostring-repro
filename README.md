@@ -2,7 +2,7 @@
 
 In .NET MAUI on iOS and Mac Catalyst, a `RadioButton` shows no text when its `Content` is a number or an enum. The API docs say that it shows the `ToString()` text.
 
-Issue: not filed yet
+Issue: https://github.com/dotnet/maui/issues/42445
 
 ## Run it
 
