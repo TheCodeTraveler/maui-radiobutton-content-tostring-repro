@@ -11,10 +11,10 @@ return ScenarioRunner.Run(args,
 [
 	new("bug", ShowsBug: true,
 	[
-		new("Content is an int", "text 5", () => GetShownText(5)),
-		new("Content is a double", "text 2.5", () => GetShownText(2.5)),
-		new("Content is an enum", "text Monday", () => GetShownText(DayOfWeek.Monday)),
-		new("A list of enum values with Content=\"{Binding}\"", "text Saturday, Sunday", () => GetListText("{Binding}")),
+		new("Content is an int", "text 5", () => GetShownText(5), "text (none)"),
+		new("Content is a double", "text 2.5", () => GetShownText(2.5), "text (none)"),
+		new("Content is an enum", "text Monday", () => GetShownText(DayOfWeek.Monday), "text (none)"),
+		new("A list of enum values with Content=\"{Binding}\"", "text Saturday, Sunday", () => GetListText("{Binding}"), "text (none), (none)"),
 	]),
 	new("control", ShowsBug: false,
 	[
@@ -28,7 +28,7 @@ return ScenarioRunner.Run(args,
 	]),
 ]);
 
-// iOS and Mac Catalyst always show a RadioButton through this template
+// The template that iOS and Mac Catalyst use when the app sets no other
 static string GetShownText(object content) =>
 	$"text {GetLabelText(new RadioButton { Content = content, ControlTemplate = RadioButton.DefaultTemplate })}";
 
